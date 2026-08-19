@@ -1,0 +1,10 @@
+# menu.txt
+# format: drink_name,base_price
+# lines starting with # are ignored, blank lines are ignored
+
+Beer,2.00
+Wine,4.50
+Shots,3.00
+Gin Tonic,6.00
+Whiskey,5.50
+Vodka Cola,5.00
