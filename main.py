@@ -2,7 +2,7 @@ import tkinter as tk
 
 from market import load_menu_from_file
 from bartender_ui import build_bartender_window
-from display_ui import build_display_window, TICK_INTERVAL_MS, REFRESH_INTERVAL_MS
+from display2 import build_display_window, TICK_INTERVAL_MS, REFRESH_INTERVAL_MS
 
 MENU_FILE = "menu.txt"
 
@@ -25,23 +25,26 @@ def main():
 
     # -------------------------------------------------------------
     # 3. Display window = a second, separate window (Toplevel).
-    #    build_display_window() returns refresh(), a function we
-    #    can call any time we want the board to catch up visually
-    #    to the current market state.
+    #    build_display_window() returns (refresh, displayed_prices):
+    #    refresh() catches the board up to current market state;
+    #    displayed_prices is the snapshot of what's currently shown,
+    #    used by the bartender UI so totals match the board exactly.
     # -------------------------------------------------------------
     display_window = tk.Toplevel(root)
     display_window.title("Price Board")
     display_window.geometry("600x500")
 
-    refresh = build_display_window(display_window, market)
+    refresh, displayed_prices = build_display_window(display_window, market)
 
     # -------------------------------------------------------------
     # 4. Bartender window (built inside root itself). We pass
     #    on_update=refresh so that every committed order calls the
     #    display's refresh() once, right after market.buy() has
-    #    run for each unit ordered.
+    #    run for each unit ordered. We also pass displayed_prices
+    #    so the bartender's order total matches whatever the board
+    #    is currently showing, not the live/true price underneath.
     # -------------------------------------------------------------
-    build_bartender_window(root, market, on_update=refresh)
+    build_bartender_window(root, market, on_update=refresh, displayed_prices=displayed_prices)
 
     # -------------------------------------------------------------
     # 5. The two independent timer loops.
@@ -49,13 +52,13 @@ def main():
     #    tick_loop: runs every TICK_INTERVAL_MS (1 second, per the
     #    config in display_ui.py). Calls market.tick(), which applies
     #    decay/reversion to every drink's price behind the scenes.
+    #    Does NOT touch the display at all -- this is the "silent
+    #    accumulation" part.
     #
     #    refresh_loop: runs every REFRESH_INTERVAL_MS (1 minute).
     #    Calls refresh(), which is the only thing that actually
-    #    updates what's drawn on the board. This is deliberately a
-    #    SEPARATE loop from tick_loop, on its own timer, so the
-    #    board only visually jumps once a minute even though prices
-    #    are quietly changing under the hood every second.
+    #    updates what's drawn on the board (and the displayed_prices
+    #    snapshot the bartender's total relies on).
     #
     #    Both are self-rescheduling via root.after(), same pattern
     #    as the ticker's animate_ticker() from display_ui.py -- each
