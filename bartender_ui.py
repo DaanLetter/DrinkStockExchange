@@ -53,9 +53,9 @@ def build_bartender_window(parent, market, on_update=None, displayed_prices=None
                 qty = 0
 
             if displayed_prices is not None:
-                price = displayed_prices[name]
+                price = round(displayed_prices[name], 2)
             else:
-                price = market.drinks[name].price  # fallback if no display wired up
+                price = round(market.drinks[name].price, 2)  # fallback if no display wired up
 
             total += qty * price
         total_var.set(f"Total: \u20ac{total:.2f}")
