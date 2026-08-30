@@ -2,6 +2,8 @@ import tkinter as tk
 
 # =====================================================================
 # CONFIG — timing/layout constants live here, separate from logic,
+# so you (or someone else) can tune them without touching the rest
+# of the file. Nothing below this block should need to change often.
 # =====================================================================
 
 SPACING = 300              # pixels of horizontal space allocated per drink on the ticker
@@ -9,7 +11,8 @@ SCROLL_STEP_PX = 2         # how many pixels the ticker moves left per animation
 ANIMATION_INTERVAL_MS = 30 # how often the ticker animation frame updates (30ms ~= 33fps)
 
 # NOTE: these two are about WHEN prices actually change / get displayed,
-# not about the ticker scrolling
+# not about the ticker scrolling (that's the two constants above, and
+# it runs completely independently, all the time, regardless of these).
 TICK_INTERVAL_MS = 1_000        # 1 tick = 1 second (decay/reversion step, called from main.py)
 REFRESH_INTERVAL_MS = 60_000    # board display refresh = every 1 minute (called from main.py)
 
@@ -20,9 +23,17 @@ def build_display_window(parent, market):
     `market` is the Market instance holding all Drink objects — this function
     only ever READS from market, it never changes prices itself.
 
-    Returns a `refresh()` function. Call refresh() whenever you want the
-    on-screen prices/percentages to catch up to the current market state
-    (e.g. once a minute, from your own timer in main.py).
+    Returns (refresh, displayed_prices):
+      - refresh() updates the on-screen prices/percentages to catch up to
+        the current market state (call it e.g. once a minute, or right
+        after a bartender commit, from main.py).
+      - displayed_prices is a dict of name -> whatever price is CURRENTLY
+        shown on the board. It's only ever written to inside refresh(),
+        so anything reading it (e.g. the bartender's order total) always
+        matches what's visually on screen, never a live price that
+        hasn't been shown yet. This same dict also drives the ticker's
+        percentage-change calculation (change since the LAST refresh,
+        not since the drink's original base_price).
     """
 
     # -----------------------------------------------------------------
@@ -37,10 +48,13 @@ def build_display_window(parent, market):
     # around so refresh() can find and update the right widgets later
     # without having to rebuild the whole grid every time.
     price_labels = {}
-    
-    last_refresh_prices = {
-    name: market.drinks[name].price
-    for name in market.drinks}
+
+    # displayed_prices is THE single snapshot of "what's on the board
+    # right now". Initialized to each drink's starting price. Both the
+    # ticker's % change AND the bartender's order total read from this
+    # same dict, so there's only one source of truth for "displayed
+    # price" instead of two separate snapshots that could drift apart.
+    displayed_prices = {name: drink.price for name, drink in market.drinks.items()}
 
     for i, name in enumerate(market.drinks):
         # left column: the drink's name, static text, never changes
@@ -114,13 +128,17 @@ def build_display_window(parent, market):
         entirely controlled by animate_ticker(), completely separately.
         This function only needs to run when prices actually change,
         i.e. from inside refresh().
+
+        Percentage shown is the change since the LAST refresh (i.e.
+        vs. displayed_prices, which only updates inside refresh()),
+        not since the drink's original base_price.
         """
         for (name, rep), item_id in ticker_items.items():
             drink = market.drinks[name]
+            previous = displayed_prices[name]
 
-            # change since the previous logged price point (if we have one yet)
-            change = drink.price - last_refresh_prices[name]
-            pct = (change / last_refresh_prices[name]) * 100 if last_refresh_prices[name] else 0
+            change = drink.price - previous
+            pct = (change / previous) * 100 if previous else 0
 
             color = "green" if pct > 0 else "red" if pct < 0 else "white"
             arrow = "\u25b2" if pct > 0 else "\u25bc" if pct < 0 else "\u2015"  # ▲ ▼ ―
@@ -170,13 +188,23 @@ def build_display_window(parent, market):
         for name, drink in market.drinks.items():
             price_label, price_var = price_labels[name]
 
-            change = drink.price - last_refresh_prices[name]
+            # color reflects change since the LAST refresh (displayed_prices
+            # still holds the pre-update snapshot at this point in the loop)
+            change = drink.price - displayed_prices[name]
             color = "green" if change > 0 else "red" if change < 0 else "white"
 
             price_var.set(f"\u20ac{drink.price:.2f}")
             price_label.config(fg=color)
 
+        # update_ticker_text() also needs the OLD displayed_prices values
+        # to compute % change, so call it BEFORE overwriting the snapshot
         update_ticker_text()
 
+        # now that both the grid and ticker have used the old snapshot,
+        # overwrite it with current prices -- this becomes "last refresh"
+        # for next time, and is also what the bartender's total reads.
+        for name, drink in market.drinks.items():
+            displayed_prices[name] = drink.price
+
     refresh()  # populate everything correctly the first time, before any external call
-    return refresh
+    return refresh, displayed_prices

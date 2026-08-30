@@ -2,7 +2,7 @@ import tkinter as tk
 
 from market import load_menu_from_file
 from bartender_ui import build_bartender_window
-from display2 import build_display_window, TICK_INTERVAL_MS, REFRESH_INTERVAL_MS
+from display_ui import build_display_window, TICK_INTERVAL_MS, REFRESH_INTERVAL_MS
 
 MENU_FILE = "menu.txt"
 
