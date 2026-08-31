@@ -1,12 +1,44 @@
-import tkinter as tk
-from market import load_menu_from_file
-from bartender_ui import build_bartender_window
+import random
+import matplotlib.pyplot as plt
+from market import Drink  # reuses your actual Drink class as-is
 
-root = tk.Tk()
-market = load_menu_from_file("menu.txt")
+NUM_TICKS = 2000
+PURCHASE_PROBABILITY = 0.1  # chance of a "purchase" happening on any given tick
 
-build_bartender_window(root, market, on_update=lambda: print(
-    {name: (d.price, d.count) for name, d in market.drinks.items()}
-))
+drink = Drink("Beer", base_price=2.0)
 
-root.mainloop()
+history = [drink.price]
+purchase_ticks = []  # track when purchases happened, for plotting markers
+
+for t in range(NUM_TICKS):
+    # simulate a purchase happening on this tick, at random
+    if random.random() < PURCHASE_PROBABILITY:
+        drink.register_purchase()  # runs apply_bump + clamp_price + logs to drink.history
+        purchase_ticks.append(t)
+    else:
+        drink.apply_decay(reversion_rate=0.01, sigmafrac=0.04)
+        drink.clamp_price()
+
+    history.append(drink.price)
+
+print(f"Start price:      {history[0]:.2f}")
+print(f"End price:        {history[-1]:.2f}")
+print(f"Min price:        {min(history):.2f}")
+print(f"Max price:        {max(history):.2f}")
+print(f"Avg price:        {sum(history)/len(history):.2f}")
+print(f"Total purchases:  {drink.count}")
+
+plt.plot(history, label="Beer price", linewidth=1)
+plt.axhline(drink.base_price, color="gray", linestyle="--", label="base_price")
+
+# mark each purchase tick with a small dot, so you can see bumps vs decay visually
+plt.scatter(purchase_ticks, [history[t] for t in purchase_ticks],
+            color="orange", s=15, zorder=5, label="purchase")
+
+plt.xlabel("Tick")
+plt.ylabel("Price (€)")
+plt.title(f"Bump + OU decay simulation ({NUM_TICKS} ticks, "
+          f"~{PURCHASE_PROBABILITY*100:.0f}% purchase chance/tick)")
+plt.legend()
+plt.grid(True)
+plt.show()
