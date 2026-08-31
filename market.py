@@ -9,17 +9,24 @@ class Drink:
         self.history = [base_price] #for graphing, new prices added later
         self.min_price = base_price*0.2
         self.max_price = base_price*5
+        self.demand = 0.0 #decaying measure of recent purcahases, for use in future demand-based pricing
 
     def register_purchase(self):
         #called when bartender logs a drink
         self.count += 1
+        self.demand += 1
         self.apply_bump()
         self.clamp_price()
         self.history.append(self.price)
 
-    def apply_bump(self):
-       #formula for bumping price linearly when drink gets bought
-        self.price += self.base_price*0.02
+    def apply_bump(self, bumpsigma = 0.004, demand_scaling =0.2):
+       #formula for bumping price with random noise when drink gets bought
+       sigma = bumpsigma * self.base_price
+       noisebump = random.gauss(self.base_price*0.01, sigma)
+
+       scaledbump = noisebump * (1 + self.demand*demand_scaling) #scale bump by demand, so that more popular drinks get bigger bumps   
+       self.price += scaledbump
+
 
     def apply_decay(self, reversion_rate = 0.01, sigmafrac = 0.04):
         #decay over time, using mean reversion and gaussian noise, the Ornstein-Uhlenbeck process
@@ -27,6 +34,10 @@ class Drink:
         noise = random.gauss(0, sigma)
 
         self.price += reversion_rate*(self.base_price - self.price) + noise
+
+    def demand_decay(self, decay_rate = 0.1):
+        #decay the demand measure over time, so that old purchases don't affect price forever
+        self.demand *= (1 - decay_rate)
 
 
     def clamp_price(self):
@@ -50,6 +61,7 @@ class Market:
 
         for drink in self.drinks.values():
             drink.apply_decay() #change to mean reversion later maybe
+            drink.demand_decay()
             drink.clamp_price()
             drink.history.append(drink.price)
 
