@@ -1,3 +1,5 @@
+import random
+
 class Drink:
     def __init__(self, name, base_price):
         self.name =  name
@@ -19,9 +21,12 @@ class Drink:
        #formula for bumping price linearly when drink gets bought
         self.price += self.base_price*0.02
 
-    def apply_decay(self):
-        #decay over time, maybe change to mean reversion later
-        self.price -= self.base_price*0.001
+    def apply_decay(self, reversion_rate = 0.01, sigmafrac = 0.04):
+        #decay over time, using mean reversion and gaussian noise, the Ornstein-Uhlenbeck process
+        sigma = sigmafrac * self.base_price
+        noise = random.gauss(0, sigma)
+
+        self.price += reversion_rate*(self.base_price - self.price) + noise
 
 
     def clamp_price(self):

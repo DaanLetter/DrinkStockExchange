@@ -1,20 +1,30 @@
-import tkinter as tk
-from market import Market
-from display_ui import build_display_window
 import random
+import matplotlib.pyplot as plt
+from market import Drink  # reuses your actual Drink class, including apply_decay
 
-root = tk.Tk()
-root.geometry("500x400")
-m = Market()
-m.add_drink("Beer", 2.0)
-m.add_drink("Wine", 4.5)
+NUM_TICKS = 2000
 
-refresh = build_display_window(root, m)
+drink = Drink("Beer", base_price=2.0)
 
-def simulate():
-    m.buy(random.choice(["Beer", "Wine"]))
-    refresh()
-    root.after(1000, simulate)  # every 1 second, simulate a buy
+history = [drink.price]
 
-simulate()
-root.mainloop()
+for _ in range(NUM_TICKS):
+    drink.apply_decay(reversion_rate=0.02, sigmafrac=0.075)
+
+    drink.clamp_price()
+    history.append(drink.price)
+
+print(f"Start price: {history[0]:.2f}")
+print(f"End price:   {history[-1]:.2f}")
+print(f"Min price:   {min(history):.2f}")
+print(f"Max price:   {max(history):.2f}")
+print(f"Avg price:   {sum(history)/len(history):.2f}")
+
+plt.plot(history, label="Beer price")
+plt.axhline(drink.base_price, color="gray", linestyle="--", label="base_price")
+plt.xlabel("Tick")
+plt.ylabel("Price (€)")
+plt.title(f"Ornstein-Uhlenbeck decay simulation ({NUM_TICKS} ticks, no purchases)")
+plt.legend()
+plt.grid(True)
+plt.show()
