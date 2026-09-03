@@ -3,10 +3,10 @@ import matplotlib.pyplot as plt
 from market import Drink  # reuses your actual Drink class as-is
 import numpy as np
 
-NUM_TICKS = 20000
+NUM_TICKS = 10000
 PURCHASE_PROBABILITY = 0.1  # chance of a "purchase" happening on any given tick
 
-drink = Drink("Beer", base_price=2.0)
+drink = Drink("Beer", base_price=5.0)
 
 history = [drink.price]
 purchase_ticks = []  # track when purchases happened, for plotting markers
@@ -28,7 +28,7 @@ for t in range(NUM_TICKS):
         drink.register_purchase()
         purchase_ticks.append(t)
     else:
-        drink.apply_decay(reversion_rate=0.01, sigmafrac=0.04)
+        drink.apply_decay(reversion_rate=0.04, sigmafrac=0.06)
         drink.clamp_price()
     history.append(drink.price)
 
@@ -44,7 +44,7 @@ plt.axhline(drink.base_price, color="gray", linestyle="--", label="base_price")
 
 # mark each purchase tick with a small dot, so you can see bumps vs decay visually
 plt.scatter(purchase_ticks, [history[t] for t in purchase_ticks],
-            color="orange", s=15, zorder=5, label="purchase")
+            color="orange", s=1, zorder=5, label="purchase")
 window = 200
 rolling_avg = np.convolve(history, np.ones(window)/window, mode='valid')
 plt.plot(rolling_avg, color="red", linewidth=2, label=f"{window}-tick rolling avg")
