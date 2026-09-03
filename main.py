@@ -50,7 +50,7 @@ def main():
     #    so the bartender's order total matches whatever the board
     #    is currently showing, not the live/true price underneath.
     # -------------------------------------------------------------
-    build_bartender_window(root, market, on_update=refresh, displayed_prices=displayed_prices)
+    build_bartender_window(root, market, on_update=None, displayed_prices=displayed_prices)
 
     # -------------------------------------------------------------
     # 5. The two independent timer loops.

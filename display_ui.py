@@ -14,7 +14,7 @@ ANIMATION_INTERVAL_MS = 30 # how often the ticker animation frame updates (30ms 
 # not about the ticker scrolling (that's the two constants above, and
 # it runs completely independently, all the time, regardless of these).
 TICK_INTERVAL_MS = 1_000        # 1 tick = 1 second (decay/reversion step, called from main.py)
-REFRESH_INTERVAL_MS = 60_000    # board display refresh = every 1 minute (called from main.py)
+REFRESH_INTERVAL_MS = 180_000    # board display refresh = every 1 minute (called from main.py)
 
 
 def build_display_window(parent, market):
@@ -40,41 +40,41 @@ def build_display_window(parent, market):
     # PART 1: the static price grid (one row per drink: name | price)
     # -----------------------------------------------------------------
 
+    # -----------------------------------------------------------------
+    # PART 1: the static price grid (two columns of name|price, side
+    # by side, so a long drink list still fits on a projector screen)
+    # -----------------------------------------------------------------
+
     frame = tk.Frame(parent, bg="black")
     frame.pack(fill="both", expand=True)
 
-    # price_labels maps drink name -> (the Label widget showing price,
-    # the StringVar controlling that label's text). We keep this dict
-    # around so refresh() can find and update the right widgets later
-    # without having to rebuild the whole grid every time.
     price_labels = {}
-
-    # displayed_prices is THE single snapshot of "what's on the board
-    # right now". Initialized to each drink's starting price. Both the
-    # ticker's % change AND the bartender's order total read from this
-    # same dict, so there's only one source of truth for "displayed
-    # price" instead of two separate snapshots that could drift apart.
     displayed_prices = {name: drink.price for name, drink in market.drinks.items()}
 
-    for i, name in enumerate(market.drinks):
-        # left column: the drink's name, static text, never changes
+    drink_names = list(market.drinks.keys())
+    half = (len(drink_names) + 1) // 2  # first column gets the extra one if odd count
+
+    for i, name in enumerate(drink_names):
+        if i < half:
+            row = i
+            col_offset = 0       # left pair of columns: 0 (name), 1 (price)
+        else:
+            row = i - half
+            col_offset = 2       # right pair of columns: 2 (name), 3 (price)
+
         name_label = tk.Label(
             frame, text=name, font=("Helvetica", 20), fg="white", bg="black"
         )
-        name_label.grid(row=i, column=0, sticky="w", padx=20, pady=5)
+        name_label.grid(row=row, column=col_offset, sticky="w", padx=20, pady=5)
 
-        # right column: the drink's price. We use a StringVar instead of
-        # a plain string so we can update the displayed text later via
-        # price_var.set(...) without touching the widget itself.
         price_var = tk.StringVar(value=f"\u20ac{market.drinks[name].price:.2f}")
         price_label = tk.Label(
             frame, textvariable=price_var, font=("Helvetica", 20, "bold"),
             fg="white", bg="black"
         )
-        price_label.grid(row=i, column=1, sticky="e", padx=20, pady=5)
+        price_label.grid(row=row, column=col_offset + 1, sticky="e", padx=20, pady=5)
 
         price_labels[name] = (price_label, price_var)
-
     # -----------------------------------------------------------------
     # PART 2: the scrolling ticker at the bottom (stock-exchange style)
     # -----------------------------------------------------------------
