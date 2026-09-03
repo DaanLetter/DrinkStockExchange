@@ -44,6 +44,14 @@ class Drink:
         #keep price between min and max
         self.price = max(self.min_price, min(self.price, self.max_price))
 
+    def maybe_crash(self, crash_sensitivity=0.08, crash_severity=0.4):
+        price_ratio = self.price / self.base_price
+        crash_prob = max(0, crash_sensitivity * (price_ratio - 1))  # 0 if at/below base
+        if random.random() < crash_prob:
+            self.price -= self.price * crash_severity  # e.g. halve it
+            return True
+        return False   
+
 
 class Market:
     def __init__(self):
@@ -56,14 +64,19 @@ class Market:
         drink = self.drinks[name] #look up the instance
         drink.register_purchase() #make it update itself
 
+
+    
     def tick(self):
         #runs every tick
 
         for drink in self.drinks.values():
             drink.apply_decay() #change to mean reversion later maybe
+            drink.maybe_crash()
             drink.demand_decay()
             drink.clamp_price()
             drink.history.append(drink.price)
+
+
 
 def load_menu_from_file(filepath):
     """

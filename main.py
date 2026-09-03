@@ -3,8 +3,9 @@ import tkinter as tk
 from market import load_menu_from_file
 from bartender_ui import build_bartender_window
 from display_ui import build_display_window, TICK_INTERVAL_MS, REFRESH_INTERVAL_MS
+from export import export_results
 
-MENU_FILE = "menu.txt"
+MENU_FILE = "menu_tapco.txt"
 
 
 def main():
@@ -17,6 +18,11 @@ def main():
     root.title("Bartender")
     root.geometry("400x500")
 
+    def on_close():
+        export_results(market)
+        root.destroy()
+
+    root.protocol("WM_DELETE_WINDOW", on_close)
     # -------------------------------------------------------------
     # 2. Build the market from the menu file. This is the ONE
     #    shared Market instance both windows will read/write.

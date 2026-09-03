@@ -1,0 +1,33 @@
+Bier, 1.50
+
+Liefmans,2.20
+Magners,2.10
+Kasteel Rouge,3.00
+Rouge 0.0,3.00
+Radler 2.0,1.70
+Radler 0.0,1.70
+Guinness 0.5L,3.50
+Desperado's,2.20
+Mangobier mongozo,3.20
+
+Leffeblond 0.0,2.50
+Lowlander 0.0,3.20
+Grolsch 0.0,1.50
+
+kriek lambic,2.00
+
+Moray IPA,2.75
+
+Chouffe 0.0,3.20
+
+
+
+Cassis,1.30
+Cola,1.30
+Cola Zero,1.30
+Ice Tea,1.50
+
+
+Shotje,1.50
+Flugel,1.25
+Viper,2.35

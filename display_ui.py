@@ -6,7 +6,7 @@ import tkinter as tk
 # of the file. Nothing below this block should need to change often.
 # =====================================================================
 
-SPACING = 300              # pixels of horizontal space allocated per drink on the ticker
+SPACING = 350              # pixels of horizontal space allocated per drink on the ticker
 SCROLL_STEP_PX = 2         # how many pixels the ticker moves left per animation frame
 ANIMATION_INTERVAL_MS = 30 # how often the ticker animation frame updates (30ms ~= 33fps)
 
